@@ -1,15 +1,55 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#123d35"><title>مكتبة التربية الإسلامية | الصف الحادي عشر</title></head>
-<body style="margin:0;background:#fbfaf6;color:#123d35;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh">
-<main style="text-align:center;padding:28px"><div style="font-size:42px">۞</div><h2>جارٍ فتح مكتبة التربية الإسلامية…</h2><p>نجهز الكتب الستة للقراءة.</p></main>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d35">
+<title>مكتبة التربية الإسلامية | الصف الحادي عشر</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbfaf6;color:#123d35;font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:grid;place-items:center}.loading{max-width:560px;margin:24px;padding:34px;text-align:center;background:white;border:1px solid #e7e5dc;border-radius:24px;box-shadow:0 18px 46px #123d3517}.mark{font-size:48px;color:#c59b54}h1{font-size:24px;margin:12px 0;color:#123d35}p{color:#65766f;line-height:1.8}progress{width:100%;height:9px;accent-color:#1e5a4d}a{color:#123d35;font-weight:bold}.error{color:#8a4035}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+<main class="loading" id="state">
+<div class="mark">۞</div>
+<h1>مكتبة التربية الإسلامية</h1>
+<p>نحمّل الكتب الستة المصححة ونجهّزها للقراءة والتنزيل.</p>
+<progress id="progress" max="100" value="8"></progress>
+<p id="message">جارٍ الاتصال بالمكتبة…</p>
+</main>
 <script>
-(async()=>{try{
- const parts=await Promise.all(['page-data-1.txt','page-data-2.txt'].map(async p=>{const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw Error('تعذر تحميل بيانات المكتبة');return r.text()}));
- const bin=Uint8Array.from(atob(parts.join('').trim()),c=>c.charCodeAt(0));
- const stream=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
- const page=await new Response(stream).text();
- document.open();document.write(page);document.close();
-}catch(e){document.body.innerHTML='<main dir="rtl" style="font:18px Tahoma;padding:30px"><h2>تعذر فتح المكتبة</h2><p>'+String(e.message||e)+'</p><p>حدّث الصفحة، وإذا استمرت المشكلة أبلغنا.</p></main>'}})();
-</script></body></html>
+(async function(){
+ const ZIP_URL="https://cdn.creativeclaw.co/u/d3c7c405/zips/7310cf98-fa36-417a-8e23-3ed130d45577.zip";
+ const state=document.getElementById('state'), bar=document.getElementById('progress'), message=document.getElementById('message');
+ function fail(msg){state.innerHTML='<div class="mark">۞</div><h1>تعذّر فتح المكتبة</h1><p class="error">'+msg+'</p><p><a href="'+ZIP_URL+'" target="_blank" rel="noopener">تنزيل حزمة المكتبة المصححة</a></p><p>حدّث الصفحة للمحاولة مرة أخرى.</p>';}
+ try{
+  if(!window.JSZip) throw new Error('تعذّر تحميل أداة تجهيز الكتب. تحقق من الاتصال ثم حدّث الصفحة.');
+  message.textContent='جارٍ تحميل حزمة الكتب المصححة…';
+  const response=await fetch(ZIP_URL,{cache:'no-store'});
+  if(!response.ok) throw new Error('تعذّر الوصول إلى حزمة الكتب (HTTP '+response.status+').');
+  bar.value=35;
+  const zip=await JSZip.loadAsync(await response.arrayBuffer());
+  const names=Object.keys(zip.files);
+  const indexName=names.find(n=>n.endsWith('/index.html'));
+  if(!indexName) throw new Error('لم نجد صفحة المكتبة داخل الحزمة.');
+  const root=indexName.slice(0,-'index.html'.length);
+  const books=['unit-1-values.pdf','unit-2-tajweed.pdf','unit-3-aqeedah.pdf','unit-4-seerah.pdf','unit-5-worship.pdf','unit-6-community.pdf'];
+  const map={};
+  for(let i=0;i<books.length;i++){
+   const path=root+'books/'+books[i], file=zip.file(path);
+   if(!file) throw new Error('أحد ملفات PDF غير موجود: '+books[i]);
+   const blob=await file.async('blob');
+   map['books/'+books[i]]=URL.createObjectURL(new Blob([blob],{type:'application/pdf'}));
+   bar.value=40+Math.round((i+1)/books.length*45);
+   message.textContent='تم تجهيز '+(i+1)+' من ٦ كتب…';
+  }
+  let page=await zip.file(indexName).async('text');
+  for(const [path,url] of Object.entries(map)) page=page.split(path).join(url);
+  page=page.replace('ستة كتب رقمية محدثة','ستة كتب رقمية مصححة ومحدثة');
+  page=page.replace('ستة كتب رقمية قابلة للقراءة والتنزيل.','ستة كتب رقمية مصححة وقابلة للقراءة والتنزيل.');
+  bar.value=100;
+  document.open();document.write(page);document.close();
+ }catch(e){fail(String(e&&e.message||e));}
+})();
+</script>
+</body></html>
