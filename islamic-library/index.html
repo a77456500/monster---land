@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123d35"><title>مكتبة التربية الإسلامية | الصف الحادي عشر</title></head>
+<body style="margin:0;background:#fbfaf6;color:#123d35;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;min-height:100vh">
+<main style="text-align:center;padding:28px"><div style="font-size:42px">۞</div><h2>جارٍ فتح مكتبة التربية الإسلامية…</h2><p>نجهز الكتب الستة للقراءة.</p></main>
+<script>
+(async()=>{try{
+ const parts=await Promise.all(['page-data-1.txt','page-data-2.txt'].map(async p=>{const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw Error('تعذر تحميل بيانات المكتبة');return r.text()}));
+ const bin=Uint8Array.from(atob(parts.join('').trim()),c=>c.charCodeAt(0));
+ const stream=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+ const page=await new Response(stream).text();
+ document.open();document.write(page);document.close();
+}catch(e){document.body.innerHTML='<main dir="rtl" style="font:18px Tahoma;padding:30px"><h2>تعذر فتح المكتبة</h2><p>'+String(e.message||e)+'</p><p>حدّث الصفحة، وإذا استمرت المشكلة أبلغنا.</p></main>'}})();
+</script></body></html>
